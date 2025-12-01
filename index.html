@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Football Quiz</title>
+  <style>
+    :root{
+      --green-900:#2d5016;
+      --green-800:#3d6b1f;
+      --bg:#ecfdf5;
+      --card:#ffffff;
+      --accent:#16a34a;
+      --muted:#6b7280;
+    }
+    /* Page layout */
+    html,body { height:100%; margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#f6fbf2;}
+    .page {
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      background-image: repeating-linear-gradient(0deg, var(--green-900) 0px, var(--green-900) 40px, var(--green-800) 40px, var(--green-800) 80px);
+      background-size: 100% 80px;
+    }
+    .card {
+      width:100%;
+      max-width:900px;
+      background:var(--card);
+      border-radius:18px;
+      box-shadow: 0 20px 40px rgba(2,6,23,0.2);
+      padding:28px;
+    }
+
+    /* Start screen */
+    .center { text-align:center; }
+    h1 { font-size:2rem; margin:0 0 6px; color:#1f2937; }
+    p.lead { color:var(--muted); margin:0 0 18px; }
+
+    .start-box { background:#eff6ff; border-radius:10px; padding:14px; margin-bottom:18px; text-align:left; color:#0f172a; }
+    .btn {
+      display:inline-block;
+      background:var(--accent);
+      color:white;
+      padding:12px 22px;
+      border-radius:10px;
+      border:0;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .btn:disabled { opacity:0.6; cursor:default; }
+
+    /* quiz header */
+    .quiz-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .progress-wrap { height:10px; background:#e6e9eb; border-radius:999px; overflow:hidden; margin-bottom:12px; }
+    .progress { height:100%; background:var(--accent); width:0%; transition:width .3s ease; }
+
+    .question { font-size:1.25rem; color:#0f172a; margin:16px 0; }
+
+    .options { display:flex; flex-direction:column; gap:10px; }
+    .option {
+      text-align:left;
+      padding:12px;
+      border-radius:10px;
+      background:#f3f4f6;
+      border:1px solid rgba(15,23,42,0.04);
+      cursor:pointer;
+      font-weight:600;
+    }
+    .option.disabled { cursor:default; opacity:0.9; }
+    .option.correct { background:#16a34a; color:white; }
+    .option.wrong { background:#dc2626; color:white; }
+
+    .footer { margin-top:18px; text-align:center; color:var(--muted); font-weight:700; }
+
+    /* results */
+    .results-grid { display:grid; gap:12px; max-height:360px; overflow:auto; padding-right:6px; }
+    .result-item { display:flex; gap:10px; padding:12px; border-radius:10px; background:#f8fafc; align-items:flex-start; }
+    .icon-correct { color:#16a34a; font-size:20px; }
+    .icon-wrong { color:#dc2626; font-size:20px; }
+
+    /* small text */
+    .muted { color:var(--muted); font-size:0.9rem; }
+    .small { font-size:0.85rem; color:#334155; }
+
+    /* responsive */
+    @media (max-width:600px){
+      .card { padding:18px; }
+      h1 { font-size:1.6rem; }
+      .question { font-size:1.05rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card" id="app">
+      <!-- Start screen -->
+      <div id="startScreen" class="center">
+        <div style="font-size:48px;margin-bottom:6px;">⚽</div>
+        <h1>Football Quiz</h1>
+        <p class="lead">Test your football knowledge!</p>
+
+        <div class="start-box">
+          <strong>How to Play:</strong>
+          <ul style="margin:8px 0 0;padding-left:18px;color:#374151">
+            <li>Answer 20 football trivia questions</li>
+            <li>You have 15 seconds per question</li>
+            <li>Choose the correct answer</li>
+            <li>See your score at the end</li>
+          </ul>
+        </div>
+
+        <button id="startBtn" class="btn" aria-label="Start Quiz">Start Quiz</button>
+        <p class="muted" style="margin-top:12px">Created by Prajan M</p>
+      </div>
+
+      <!-- Quiz screen -->
+      <div id="quizScreen" style="display:none;">
+        <div class="quiz-header">
+          <div class="muted" id="qCount">Question 1/20</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M12 2v6" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 22v-6" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12h16" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div id="timerDisplay" style="font-weight:800;color:#0ea5a0;">15s</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-wrap" aria-hidden>
+          <div id="progressBar" class="progress"></div>
+        </div>
+
+        <div id="questionText" class="question">Question text</div>
+
+        <div id="options" class="options"></div>
+
+        <div class="footer">
+          <div class="small">Score: <span id="scoreDisplay">0</span>/<span id="answeredCount">0</span></div>
+        </div>
+      </div>
+
+      <!-- Result screen -->
+      <div id="resultScreen" style="display:none; text-align:center;">
+        <div style="margin-bottom:12px;">
+          <div style="font-size:36px;">🏆</div>
+          <h2 style="margin:6px 0 0;color:#0f172a">Quiz Complete!</h2>
+          <div id="finalScore" style="font-size:34px;font-weight:800;color:#16a34a;margin-top:8px">0/20</div>
+          <div id="finalPercent" class="muted" style="margin-top:6px">0% Correct</div>
+        </div>
+
+        <div style="text-align:left;margin-top:14px;">
+          <div class="muted" style="margin-bottom:8px;font-weight:700">Review answers</div>
+          <div id="resultsList" class="results-grid"></div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <button id="restartBtn" class="btn">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      // Questions (same as your React version)
+      const questions = [
+        { q:"Which country won the FIFA World Cup in 2018?", options:["Brazil","France","Germany","Argentina"], correct:1 },
+        { q:"Who is the all-time top scorer in Champions League history?", options:["Lionel Messi","Robert Lewandowski","Cristiano Ronaldo","Raúl"], correct:2 },
+        { q:"Which club has won the most UEFA Champions League titles?", options:["Barcelona","AC Milan","Real Madrid","Bayern Munich"], correct:2 },
+        { q:"What is the maximum number of players a team can have on the field?", options:["10","11","12","9"], correct:1 },
+        { q:"Which player has won the most Ballon d'Or awards?", options:["Cristiano Ronaldo","Lionel Messi","Michel Platini","Johan Cruyff"], correct:1 },
+        { q:"In which year was the first FIFA World Cup held?", options:["1930","1934","1928","1950"], correct:0 },
+        { q:"Which country hosted the 2014 FIFA World Cup?", options:["South Africa","Russia","Brazil","Germany"], correct:2 },
+        { q:"What color card does a referee show for a serious foul?", options:["Yellow","Red","Green","Blue"], correct:1 },
+        { q:"Which player is known as 'The Egyptian King'?", options:["Mohamed Salah","Mohamed Elneny","Ahmed Hegazi","Mahmoud Hassan"], correct:0 },
+        { q:"How long is a standard football match?", options:["80 minutes","90 minutes","100 minutes","120 minutes"], correct:1 },
+        { q:"Which country won the first ever World Cup in 1930?", options:["Brazil","Argentina","Uruguay","Italy"], correct:2 },
+        { q:"What is the diameter of a football goal post (width)?", options:["6.32 meters","7.32 meters","8.32 meters","9.32 meters"], correct:1 },
+        { q:"Which English club is known as 'The Red Devils'?", options:["Liverpool","Arsenal","Manchester United","Chelsea"], correct:2 },
+        { q:"Who won the Golden Boot at the 2022 FIFA World Cup?", options:["Lionel Messi","Kylian Mbappé","Cristiano Ronaldo","Neymar"], correct:1 },
+        { q:"Which country has appeared in the most World Cup finals?", options:["Brazil","Germany","Argentina","Italy"], correct:1 },
+        { q:"What is the name of Barcelona's home stadium?", options:["Camp Nou","Santiago Bernabéu","Old Trafford","Anfield"], correct:0 },
+        { q:"How many times has Brazil won the FIFA World Cup?", options:["3","4","5","6"], correct:2 },
+        { q:"Which player scored the 'Hand of God' goal?", options:["Pelé","Diego Maradona","Zinedine Zidane","Ronaldo"], correct:1 },
+        { q:"What is the maximum number of substitutions allowed in a standard match?", options:["3","5","6","7"], correct:1 },
+        { q:"Which country won the UEFA Euro 2020 (held in 2021)?", options:["England","Italy","Spain","France"], correct:1 }
+      ];
+
+      // State
+      let currentQ = 0;
+      let score = 0;
+      let selected = null;        // null = not answered yet; -1 = timeout; >=0 = selected index
+      let answers = [];           // { q: index, selected: number, correct: number }
+      let timer = 15;
+      let timerActive = false;
+      let intervalId = null;
+
+      // DOM
+      const startScreen = document.getElementById('startScreen');
+      const quizScreen = document.getElementById('quizScreen');
+      const resultScreen = document.getElementById('resultScreen');
+
+      const startBtn = document.getElementById('startBtn');
+      const restartBtn = document.getElementById('restartBtn');
+
+      const qCount = document.getElementById('qCount');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const progressBar = document.getElementById('progressBar');
+      const questionText = document.getElementById('questionText');
+      const optionsWrap = document.getElementById('options');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const answeredCount = document.getElementById('answeredCount');
+
+      const finalScore = document.getElementById('finalScore');
+      const finalPercent = document.getElementById('finalPercent');
+      const resultsList = document.getElementById('resultsList');
+
+      // Helpers
+      function startTimer(){
+        clearTimer();
+        timer = 15;
+        timerActive = true;
+        timerDisplay.textContent = timer + 's';
+        intervalId = setInterval(() => {
+          if (!timerActive) return;
+          timer--;
+          timerDisplay.textContent = timer + 's';
+          if (timer <= 0){
+            // time up
+            handleAnswer(null);
+          }
+        }, 1000);
+      }
+      function clearTimer(){ if (intervalId) { clearInterval(intervalId); intervalId = null; } }
+
+      function renderQuestion(){
+        const qObj = questions[currentQ];
+        qCount.textContent = `Question ${currentQ + 1}/${questions.length}`;
+        questionText.textContent = qObj.q;
+        optionsWrap.innerHTML = '';
+        // build options
+        qObj.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'option';
+          btn.type = 'button';
+          btn.textContent = opt;
+          btn.dataset.idx = idx;
+          if (selected !== null) {
+            btn.classList.add('disabled');
+            btn.disabled = true;
+            if (idx === qObj.correct) btn.classList.add('correct');
+            else if (idx === selected) btn.classList.add('wrong');
+          } else {
+            btn.addEventListener('click', () => handleAnswer(idx));
+          }
+          optionsWrap.appendChild(btn);
+        });
+
+        // progress bar
+        progressBar.style.width = `${((currentQ + 1) / questions.length) * 100}%`;
+        scoreDisplay.textContent = score;
+        answeredCount.textContent = answers.length;
+      }
+
+      function showStart(){
+        startScreen.style.display = '';
+        quizScreen.style.display = 'none';
+        resultScreen.style.display = 'none';
+        clearTimer();
+      }
+
+      function showQuiz(){
+        startScreen.style.display = 'none';
+        quizScreen.style.display = '';
+        resultScreen.style.display = 'none';
+        renderQuestion();
+        startTimer();
+      }
+
+      function showResults(){
+        startScreen.style.display = 'none';
+        quizScreen.style.display = 'none';
+        resultScreen.style.display = '';
+        clearTimer();
+        finalScore.textContent = `${score}/${questions.length}`;
+        finalPercent.textContent = `${Math.round((score/questions.length)*100)}% Correct`;
+
+        // build results list
+        resultsList.innerHTML = '';
+        answers.forEach((ans, i) => {
+          const qObj = questions[ans.q];
+          const item = document.createElement('div');
+          item.className = 'result-item';
+          const icon = document.createElement('div');
+          icon.innerHTML = ans.selected === ans.correct ? '<span class="icon-correct">✔️</span>' : '<span class="icon-wrong">✖️</span>';
+          const body = document.createElement('div');
+          const qTitle = document.createElement('div');
+          qTitle.className = 'small';
+          qTitle.textContent = qObj.q;
+          const your = document.createElement('div');
+          your.className = 'muted';
+          const yourText = (ans.selected === -1) ? '— (no answer)' : qObj.options[ans.selected];
+          your.textContent = `Your answer: ${yourText}`;
+          body.appendChild(qTitle);
+          body.appendChild(your);
+          if (ans.selected !== ans.correct) {
+            const corr = document.createElement('div');
+            corr.className = 'small';
+            corr.style.color = '#16a34a';
+            corr.style.marginTop = '6px';
+            corr.textContent = `Correct: ${qObj.options[ans.correct]}`;
+            body.appendChild(corr);
+          }
+          item.appendChild(icon);
+          item.appendChild(body);
+          resultsList.appendChild(item);
+        });
+      }
+
+      // Main answer handler (null = timeout)
+      function handleAnswer(idx){
+        // if already answered this question, ignore
+        if (selected !== null) return;
+
+        // stop timer immediately
+        timerActive = false;
+        clearTimer();
+
+        // normalize
+        const sel = (idx === null) ? -1 : idx;
+        selected = sel;
+
+        // scoring
+        const qObj = questions[currentQ];
+        if (sel !== -1 && sel === qObj.correct) score++;
+
+        // save answer
+        answers.push({ q: currentQ, selected: sel, correct: qObj.correct });
+
+        // re-render current question to show colors
+        renderQuestion();
+
+        // after delay go next or show results
+        setTimeout(() => {
+          if (currentQ < questions.length - 1) {
+            currentQ++;
+            selected = null;
+            renderQuestion();
+            startTimer();
+          } else {
+            showResults();
+          }
+        }, 1400);
+      }
+
+      // reset / restart
+      function restart(){
+        currentQ = 0;
+        score = 0;
+        selected = null;
+        answers = [];
+        timer = 15;
+        timerActive = false;
+        clearTimer();
+        showStart();
+      }
+
+      // listeners
+      startBtn.addEventListener('click', () => {
+        // initialize state then show quiz
+        currentQ = 0; score = 0; selected = null; answers = [];
+        showQuiz();
+      });
+      restartBtn.addEventListener('click', () => {
+        restart();
+      });
+
+      // initial
+      showStart();
+
+      // expose for debugging (optional)
+      window._quiz = { questions };
+    })();
+  </script>
+</body>
+</html>
